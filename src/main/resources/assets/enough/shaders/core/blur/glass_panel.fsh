@@ -1,4 +1,4 @@
-#version 150
+#version 330
 
 in vec2 TexCoord;
 in vec2 LocalCoord;
