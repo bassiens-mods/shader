@@ -34,7 +34,8 @@ jobs:
         shell: bash
         run: |
           set -e
-          JAR=$(ls build/libs/*.jar | head -1)
+          JAR=$(ls build/libs/*.jar | grep -v -- '-sources.jar' | head -1)
+          echo "Using jar: $JAR"
           echo "=== fabric.mod.json entrypoints ==="
           unzip -p "$JAR" fabric.mod.json | python3 -c "import sys,json; d=json.load(sys.stdin); print(json.dumps(d.get('entrypoints'),indent=2)); print('environment:', d.get('environment'))"
           echo "=== jar tf: EnoughShaders + Mixin ==="
