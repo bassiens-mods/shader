@@ -2,14 +2,14 @@ package fun.enoughvisuals.shaders;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import net.fabricmc.fabric.api.client.event.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Camera;
-import net.minecraft.client.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
@@ -35,7 +35,7 @@ import org.lwjgl.glfw.GLFW;
  * </ul>
  */
 public class EnoughShaders {
-    private static final Gson GSON = new GsonBuilder().setPrettyFormatting().create();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private static SkyRenderer skyRenderer;
     private static HandBlurRenderer handRenderer;
@@ -90,19 +90,19 @@ public class EnoughShaders {
     }
 
     private static void handleKeybinds(Minecraft minecraft) {
-        if (toggleSky.isPressed()) {
+        if (toggleSky.consumeClick()) {
             skySettings.enabled = !skySettings.enabled;
             saveConfig(minecraft);
         }
-        if (cycleSkyMode.isPressed()) {
+        if (cycleSkyMode.consumeClick()) {
             skySettings.mode = (skySettings.mode + 1) % 8;
             saveConfig(minecraft);
         }
-        if (toggleHand.isPressed()) {
+        if (toggleHand.consumeClick()) {
             handSettings.enabled = !handSettings.enabled;
             saveConfig(minecraft);
         }
-        if (cycleHandMode.isPressed()) {
+        if (cycleHandMode.consumeClick()) {
             handSettings.mode = (handSettings.mode + 1) % 8;
             saveConfig(minecraft);
         }

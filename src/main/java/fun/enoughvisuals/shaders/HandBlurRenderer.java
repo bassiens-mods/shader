@@ -4,7 +4,6 @@ import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.DepthTestFunction;
@@ -59,10 +58,10 @@ public class HandBlurRenderer implements AutoCloseable {
 
     private final ShaderSourceLoader shaderSource;
 
-    private CompiledRenderPipeline handBlur;
-    private CompiledRenderPipeline kawaseDown;
-    private CompiledRenderPipeline kawaseUp;
-    private CompiledRenderPipeline glassPanel;
+    private RenderPipeline handBlur;
+    private RenderPipeline kawaseDown;
+    private RenderPipeline kawaseUp;
+    private RenderPipeline glassPanel;
 
     private GpuBuffer handUniforms;
     private GpuBufferSlice handUniformsSlice;
@@ -136,8 +135,8 @@ public class HandBlurRenderer implements AutoCloseable {
         buildFullscreenQuadBuffers();
     }
 
-    private CompiledRenderPipeline buildPipeline(GpuDevice device, String location, String fragment,
-                                                 boolean depth, BlendFunction blend) {
+    private RenderPipeline buildPipeline(GpuDevice device, String location, String fragment,
+                                         boolean depth, BlendFunction blend) {
         var builder = RenderPipeline.builder()
                 .withLocation("enough:" + location)
                 .withVertexShader(location)
@@ -164,7 +163,10 @@ public class HandBlurRenderer implements AutoCloseable {
         if (blend != null) {
             builder = builder.withBlend(blend);
         }
-        return device.precompilePipeline(builder.build(), shaderSource);
+        RenderPipeline pipeline = builder.build();
+        // Precompile for early shader validation; RenderPass.setPipeline takes the original.
+        device.precompilePipeline(pipeline, shaderSource);
+        return pipeline;
     }
 
     private void buildFullscreenQuadBuffers() {
@@ -206,7 +208,7 @@ public class HandBlurRenderer implements AutoCloseable {
             if (withUv) {
                 bb.putFloat((p[0] + 1) * 0.5f).putFloat((p[1] + 1) * 0.5f);
             }
-            bb.put(255).put(255).put(255).put(255);
+            bb.put((byte)255).put((byte)255).put((byte)255).put((byte)255);
         }
     }
 
@@ -217,7 +219,7 @@ public class HandBlurRenderer implements AutoCloseable {
             float v = (p[1] + 1) * 0.5f;
             bb.putFloat(p[0]).putFloat(p[1]).putFloat(0.0f);
             bb.putFloat(u).putFloat(v);
-            bb.put(255).put((int) (u * 255)).put((int) (v * 255)).put(255);
+            bb.put((byte)255).put((byte)(int)(u * 255)).put((byte)(int)(v * 255)).put((byte)255);
         }
     }
 
@@ -290,7 +292,7 @@ public class HandBlurRenderer implements AutoCloseable {
         runKawase(encoder, kawaseUp, u1View, blurredView, capW / 2, capH / 2);
     }
 
-    private void runKawase(CommandEncoder encoder, CompiledRenderPipeline pipeline,
+    private void runKawase(CommandEncoder encoder, RenderPipeline pipeline,
                            GpuTextureView src, GpuTextureView dst, int srcW, int srcH) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             ByteBuffer u = Std140Builder.onStack(stack, KAWASE_UNIFORMS_SIZE)

@@ -4,7 +4,6 @@ import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.CompiledRenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.DepthTestFunction;
@@ -45,9 +44,9 @@ public class SkyRenderer implements AutoCloseable {
 
     private final ShaderSourceLoader shaderSource;
 
-    private CompiledRenderPipeline skyProcedural;
-    private CompiledRenderPipeline skyCaustic;
-    private CompiledRenderPipeline skyClouds;
+    private RenderPipeline skyProcedural;
+    private RenderPipeline skyCaustic;
+    private RenderPipeline skyClouds;
 
     private GpuBuffer skyUniforms;
     private GpuBufferSlice skyUniformsSlice;
@@ -81,7 +80,7 @@ public class SkyRenderer implements AutoCloseable {
         }
     }
 
-    private CompiledRenderPipeline buildSkyPipeline(GpuDevice device, String fragmentLocation) {
+    private RenderPipeline buildSkyPipeline(GpuDevice device, String fragmentLocation) {
         RenderPipeline pipeline = RenderPipeline.builder()
                 .withLocation("enough:sky:" + fragmentLocation)
                 .withVertexShader("enough:core/sky/sky_box")
@@ -93,10 +92,12 @@ public class SkyRenderer implements AutoCloseable {
                 .withColorWrite(true)
                 .withVertexFormat(DefaultVertexFormat.POSITION, VertexFormat.Mode.TRIANGLES)
                 .build();
-        return device.precompilePipeline(pipeline, shaderSource);
+        // Precompile for early shader validation; RenderPass.setPipeline takes the original.
+        device.precompilePipeline(pipeline, shaderSource);
+        return pipeline;
     }
 
-    private CompiledRenderPipeline selectPipeline(int mode) {
+    private RenderPipeline selectPipeline(int mode) {
         if (mode == 6) return this.skyCaustic;
         if (mode == 7) return this.skyClouds;
         return this.skyProcedural;
@@ -117,7 +118,7 @@ public class SkyRenderer implements AutoCloseable {
         float time = (float) minecraft.level.getDayTime() * 0.05f;
         int w = main.width;
         int h = main.height;
-        CompiledRenderPipeline pipeline = selectPipeline(settings.mode);
+        RenderPipeline pipeline = selectPipeline(settings.mode);
 
         try (MemoryStack stack = MemoryStack.stackPush()) {
             ByteBuffer uniforms = Std140Builder.onStack(stack, SKY_UNIFORMS_SIZE)

@@ -38,7 +38,8 @@ public class ShaderSourceLoader implements ShaderSource {
         if (!id.getNamespace().equals(NAMESPACE)) {
             return null;
         }
-        String filePath = SHADER_DIR + id.getPath() + type.extension();
+        String ext = type == ShaderType.FRAGMENT ? ".fsh" : ".vsh";
+        String filePath = SHADER_DIR + id.getPath() + ext;
         Identifier sourceId = Identifier.tryParse(NAMESPACE + ":" + filePath);
         if (sourceId == null) {
             return null;
