@@ -22,6 +22,7 @@ import com.mojang.blaze3d.vertex.VertexFormatElement;
 import java.nio.ByteBuffer;
 import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.lwjgl.system.MemoryStack;
 
@@ -149,10 +150,14 @@ public class HandBlurRenderer implements AutoCloseable {
 
     private RenderPipeline buildPipeline(GpuDevice device, String location, String fragment,
                                          boolean depth, BlendFunction blend) {
+        // String overloads route through Identifier.withDefaultNamespace() -> "minecraft:" prefix,
+        // which is invalid for namespaced ids. Use the Identifier overloads with explicit namespaces.
+        Identifier locationId = Identifier.parse(location);
+        Identifier fragmentId = Identifier.parse(fragment);
         var builder = RenderPipeline.builder()
-                .withLocation(location)
-                .withVertexShader(location)
-                .withFragmentShader(fragment)
+                .withLocation(locationId)
+                .withVertexShader(locationId)
+                .withFragmentShader(fragmentId)
                 .withUniform("Matrices", UniformType.UNIFORM_BUFFER)
                 .withColorWrite(true)
                 .withVertexFormat(this.quadFormat, VertexFormat.Mode.TRIANGLES);

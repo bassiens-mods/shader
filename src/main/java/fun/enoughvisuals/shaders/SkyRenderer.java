@@ -19,6 +19,7 @@ import java.nio.ByteBuffer;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.system.MemoryStack;
 
 /**
@@ -93,10 +94,16 @@ public class SkyRenderer implements AutoCloseable {
     }
 
     private RenderPipeline buildSkyPipeline(GpuDevice device, String fragmentLocation) {
+        // withLocation(String)/withVertexShader(String)/withFragmentShader(String) all route through
+        // Identifier.withDefaultNamespace(), which prepends "minecraft:" and makes the path invalid
+        // (the colon in "enough:core/..." is illegal). Use the Identifier overloads with explicit
+        // namespaces so the location is "enough:core/sky/..." and getPath() stays "core/sky/...".
+        Identifier location = Identifier.parse(fragmentLocation);
+        Identifier vertexShader = Identifier.parse("enough:core/sky/sky_box");
         RenderPipeline pipeline = RenderPipeline.builder()
-                .withLocation(fragmentLocation)
-                .withVertexShader("enough:core/sky/sky_box")
-                .withFragmentShader(fragmentLocation)
+                .withLocation(location)
+                .withVertexShader(vertexShader)
+                .withFragmentShader(location)
                 .withUniform("SkyUniforms", UniformType.UNIFORM_BUFFER)
                 .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
                 .withDepthWrite(false)
