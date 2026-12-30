@@ -94,7 +94,7 @@ public class SkyRenderer implements AutoCloseable {
 
     private RenderPipeline buildSkyPipeline(GpuDevice device, String fragmentLocation) {
         RenderPipeline pipeline = RenderPipeline.builder()
-                .withLocation("enough:sky:" + fragmentLocation)
+                .withLocation(fragmentLocation)
                 .withVertexShader("enough:core/sky/sky_box")
                 .withFragmentShader(fragmentLocation)
                 .withUniform("SkyUniforms", UniformType.UNIFORM_BUFFER)

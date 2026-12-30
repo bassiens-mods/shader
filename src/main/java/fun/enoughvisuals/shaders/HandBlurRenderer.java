@@ -150,7 +150,7 @@ public class HandBlurRenderer implements AutoCloseable {
     private RenderPipeline buildPipeline(GpuDevice device, String location, String fragment,
                                          boolean depth, BlendFunction blend) {
         var builder = RenderPipeline.builder()
-                .withLocation("enough:" + location)
+                .withLocation(location)
                 .withVertexShader(location)
                 .withFragmentShader(fragment)
                 .withUniform("Matrices", UniformType.UNIFORM_BUFFER)
