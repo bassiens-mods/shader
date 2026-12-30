@@ -3,7 +3,7 @@
   "package": "fun.enoughvisuals.shaders.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "item-in-hand-renderer.mixin"
+    "ItemInHandRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
