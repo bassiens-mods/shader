@@ -29,6 +29,21 @@ jobs:
           set -o pipefail
           ./gradlew build --no-daemon --stacktrace 2>&1 | tee build.log
 
+      - name: Verify jar contents
+        if: success()
+        shell: bash
+        run: |
+          set -e
+          JAR=$(ls build/libs/*.jar | head -1)
+          echo "=== fabric.mod.json entrypoints ==="
+          unzip -p "$JAR" fabric.mod.json | python3 -c "import sys,json; d=json.load(sys.stdin); print(json.dumps(d.get('entrypoints'),indent=2)); print('environment:', d.get('environment'))"
+          echo "=== jar tf: EnoughShaders + Mixin ==="
+          jar tf "$JAR" | grep -E "EnoughShaders|Mixin"
+          echo "=== javap: EnoughShaders implements ClientModInitializer ==="
+          javap -cp "$JAR" fun.enoughvisuals.shaders.EnoughShaders | head -3
+          echo "=== mixin json entry resolves to class ==="
+          jar tf "$JAR" | grep -E "mixin/ItemInHandRendererMixin.class"
+
       - name: Upload jar artifact
         if: success()
         uses: actions/upload-artifact@v4
