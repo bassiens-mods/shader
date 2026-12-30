@@ -49,7 +49,7 @@ public class EnoughShaders implements ClientModInitializer {
     private static KeyMapping toggleHand;
     private static KeyMapping cycleHandMode;
 
-    public static void onInitializeClient() {
+    public void onInitializeClient() {
         Minecraft minecraft = Minecraft.getInstance();
         ShaderSourceLoader loader = new ShaderSourceLoader(minecraft.getResourceManager());
 
