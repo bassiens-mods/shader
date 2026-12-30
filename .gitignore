@@ -1,0 +1,20 @@
+# Build artifacts
+build/
+.gradle/
+run/
+out/
+
+# Reference material (not part of the deliverable)
+shaders-only/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db

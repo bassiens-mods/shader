@@ -1,0 +1,54 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - "arena/3c71dd11-shader"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew build --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Upload jar artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: enough-shaders-jar
+          path: build/libs/*.jar
+
+      - name: Publish failure logs
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runid=${{ github.run_id }}
+          {
+            echo "## Build failed (run $runid)"
+            echo ""
+            echo '```'
+            tail -n 250 build.log
+            echo '```'
+          } > notes.md
+          gh release create "ci-$runid" --draft \
+            --title "CI build $runid (failed)" \
+            --notes-file notes.md || true
