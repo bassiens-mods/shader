@@ -44,6 +44,10 @@ jobs:
           javap -cp "$JAR" fun.enoughvisuals.shaders.EnoughShaders | head -3
           echo "=== mixin json entry resolves to class ==="
           jar tf "$JAR" | grep -E "mixin/ItemInHandRendererMixin.class"
+          echo "=== shader assets present in jar ==="
+          for f in core/sky/sky_box.vsh core/sky/sky_procedural.fsh core/sky/sky_caustic.fsh core/sky/sky_clouds.fsh core/hand_blur.vsh core/hand_blur.fsh core/blur/kawase_down.vsh core/blur/kawase_down.fsh core/blur/kawase_up.vsh core/blur/kawase_up.fsh core/blur/glass_panel.vsh core/blur/glass_panel.fsh; do
+            if jar tf "$JAR" | grep -q "assets/enough/shaders/$f"; then echo "OK  $f"; else echo "MISSING $f"; exit 1; fi
+          done
 
       - name: Upload jar artifact
         if: success()
