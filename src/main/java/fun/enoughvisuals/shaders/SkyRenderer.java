@@ -48,12 +48,24 @@ public class SkyRenderer implements AutoCloseable {
     private RenderPipeline skyCaustic;
     private RenderPipeline skyClouds;
 
+    private volatile boolean initialized;
+
     private GpuBuffer skyUniforms;
     private GpuBufferSlice skyUniformsSlice;
     private GpuBuffer skyVertexBuffer;
 
     public SkyRenderer(ShaderSourceLoader shaderSource) {
         this.shaderSource = shaderSource;
+    }
+
+    /** Lazily initializes on first render; the GPU device is only safe after the
+     *  render system is initialized, which is not guaranteed at entrypoint time. */
+    public void ensureInit() {
+        if (this.initialized) {
+            return;
+        }
+        this.init();
+        this.initialized = true;
     }
 
     public void init() {
@@ -107,6 +119,7 @@ public class SkyRenderer implements AutoCloseable {
         if (!settings.enabled) {
             return;
         }
+        ensureInit();
         RenderTarget main = minecraft.getMainRenderTarget();
         GpuTextureView colorView = main.getColorTextureView();
         if (colorView == null) {

@@ -63,6 +63,8 @@ public class HandBlurRenderer implements AutoCloseable {
     private RenderPipeline kawaseUp;
     private RenderPipeline glassPanel;
 
+    private volatile boolean initialized;
+
     private GpuBuffer handUniforms;
     private GpuBufferSlice handUniformsSlice;
     private GpuBuffer matrices;
@@ -88,6 +90,16 @@ public class HandBlurRenderer implements AutoCloseable {
 
     public HandBlurRenderer(ShaderSourceLoader shaderSource) {
         this.shaderSource = shaderSource;
+    }
+
+    /** Lazily initializes on first capture; the GPU device is only safe after the
+     *  render system is initialized, which is not guaranteed at entrypoint time. */
+    public void ensureInit() {
+        if (this.initialized) {
+            return;
+        }
+        this.init();
+        this.initialized = true;
     }
 
     public void init() {
@@ -264,6 +276,7 @@ public class HandBlurRenderer implements AutoCloseable {
         if (!settings.enabled) {
             return;
         }
+        ensureInit();
         RenderTarget main = minecraft.getMainRenderTarget();
         resizeIfNeeded(main.width, main.height);
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();

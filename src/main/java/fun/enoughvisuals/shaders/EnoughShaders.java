@@ -6,6 +6,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -34,7 +35,7 @@ import org.lwjgl.glfw.GLFW;
  *   <li>U - cycle hand mode</li>
  * </ul>
  */
-public class EnoughShaders {
+public class EnoughShaders implements ClientModInitializer {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     private static SkyRenderer skyRenderer;
@@ -53,10 +54,8 @@ public class EnoughShaders {
         ShaderSourceLoader loader = new ShaderSourceLoader(minecraft.getResourceManager());
 
         skyRenderer = new SkyRenderer(loader);
-        skyRenderer.init();
 
         handRenderer = new HandBlurRenderer(loader);
-        handRenderer.init();
         handRenderer.settings = handSettings;
         HandBlurRenderer.instance = handRenderer;
 
