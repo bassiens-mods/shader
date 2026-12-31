@@ -57,8 +57,6 @@ public class HandBlurRenderer implements AutoCloseable {
 
     public HandSettings settings = new HandSettings();
 
-    private final ShaderSourceLoader shaderSource;
-
     private RenderPipeline handBlur;
     private RenderPipeline kawaseDown;
     private RenderPipeline kawaseUp;
@@ -89,8 +87,7 @@ public class HandBlurRenderer implements AutoCloseable {
     private GpuTextureView beforeView, afterView, b1View, b2View, u1View, blurredView;
     private int capW, capH;
 
-    public HandBlurRenderer(ShaderSourceLoader shaderSource) {
-        this.shaderSource = shaderSource;
+    public HandBlurRenderer() {
     }
 
     /** Lazily initializes on first capture; the GPU device is only safe after the
@@ -106,6 +103,16 @@ public class HandBlurRenderer implements AutoCloseable {
     public void init() {
         GpuDevice device = RenderSystem.getDevice();
         this.clampSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+
+        this.handFormat = VertexFormat.builder()
+                .add("Position", VertexFormatElement.POSITION)
+                .add("Color", VertexFormatElement.COLOR)
+                .build();
+        this.quadFormat = VertexFormat.builder()
+                .add("Position", VertexFormatElement.POSITION)
+                .add("UV0", VertexFormatElement.UV0)
+                .add("Color", VertexFormatElement.COLOR)
+                .build();
 
         this.handBlur = buildPipeline(device, "enough:core/hand_blur", "enough:core/hand_blur",
                 false, BlendFunction.TRANSLUCENT);
@@ -135,16 +142,6 @@ public class HandBlurRenderer implements AutoCloseable {
             device.createCommandEncoder().writeToBuffer(this.matricesSlice, m);
         }
 
-        this.handFormat = VertexFormat.builder()
-                .add("Position", VertexFormatElement.POSITION)
-                .add("Color", VertexFormatElement.COLOR)
-                .build();
-        this.quadFormat = VertexFormat.builder()
-                .add("Position", VertexFormatElement.POSITION)
-                .add("UV0", VertexFormatElement.UV0)
-                .add("Color", VertexFormatElement.COLOR)
-                .build();
-
         buildFullscreenQuadBuffers();
     }
 
@@ -160,7 +157,8 @@ public class HandBlurRenderer implements AutoCloseable {
                 .withFragmentShader(fragmentId)
                 .withUniform("Matrices", UniformType.UNIFORM_BUFFER)
                 .withColorWrite(true)
-                .withVertexFormat(this.quadFormat, VertexFormat.Mode.TRIANGLES);
+                .withVertexFormat(location.startsWith("enough:core/hand_blur") ? this.handFormat : this.quadFormat,
+                        VertexFormat.Mode.TRIANGLES);
         if (location.startsWith("enough:core/hand_blur")) {
             builder = builder.withUniform("HandUniforms", UniformType.UNIFORM_BUFFER)
                     .withSampler("Sampler0")
@@ -181,8 +179,6 @@ public class HandBlurRenderer implements AutoCloseable {
             builder = builder.withBlend(blend);
         }
         RenderPipeline pipeline = builder.build();
-        // Precompile for early shader validation; RenderPass.setPipeline takes the original.
-        device.precompilePipeline(pipeline, shaderSource);
         return pipeline;
     }
 
@@ -193,19 +189,19 @@ public class HandBlurRenderer implements AutoCloseable {
             ByteBuffer hand = stack.malloc(4 * 16);
             putQuad(hand, false);
             hand.flip();
-            this.handVertexBuffer = this.handFormat.uploadImmediateVertexBuffer(hand);
+            this.handVertexBuffer = device.createBuffer(() -> "enough:hand", GpuBuffer.USAGE_VERTEX, hand);
 
             // kawase quad: Position + UV0 + Color (white).
             ByteBuffer quad = stack.malloc(4 * 24);
             putQuad(quad, true);
             quad.flip();
-            this.quadVertexBuffer = this.quadFormat.uploadImmediateVertexBuffer(quad);
+            this.quadVertexBuffer = device.createBuffer(() -> "enough:quad", GpuBuffer.USAGE_VERTEX, quad);
 
             // glass_panel quad: Position + UV0 + Color, with Color.rg = uv * 255.
             ByteBuffer glass = stack.malloc(4 * 24);
             putQuadGlass(glass);
             glass.flip();
-            this.glassPanelVertexBuffer = this.quadFormat.uploadImmediateVertexBuffer(glass);
+            this.glassPanelVertexBuffer = device.createBuffer(() -> "enough:glass", GpuBuffer.USAGE_VERTEX, glass);
 
             // Shared index buffer (two triangles).
             ByteBuffer indices = stack.malloc(6 * 2);
@@ -214,7 +210,7 @@ public class HandBlurRenderer implements AutoCloseable {
                 indices.putShort(i);
             }
             indices.flip();
-            this.indexBuffer = this.quadFormat.uploadImmediateIndexBuffer(indices);
+            this.indexBuffer = device.createBuffer(() -> "enough:indices", GpuBuffer.USAGE_INDEX, indices);
         }
     }
 

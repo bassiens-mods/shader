@@ -51,11 +51,9 @@ public class EnoughShaders implements ClientModInitializer {
 
     public void onInitializeClient() {
         Minecraft minecraft = Minecraft.getInstance();
-        ShaderSourceLoader loader = new ShaderSourceLoader(minecraft.getResourceManager());
+        skyRenderer = new SkyRenderer();
 
-        skyRenderer = new SkyRenderer(loader);
-
-        handRenderer = new HandBlurRenderer(loader);
+        handRenderer = new HandBlurRenderer();
         handRenderer.settings = handSettings;
         HandBlurRenderer.instance = handRenderer;
 

@@ -43,8 +43,6 @@ public class SkyRenderer implements AutoCloseable {
     /** 15 vec4 members × 16 bytes. */
     private static final int SKY_UNIFORMS_SIZE = 240;
 
-    private final ShaderSourceLoader shaderSource;
-
     private RenderPipeline skyProcedural;
     private RenderPipeline skyCaustic;
     private RenderPipeline skyClouds;
@@ -55,8 +53,7 @@ public class SkyRenderer implements AutoCloseable {
     private GpuBufferSlice skyUniformsSlice;
     private GpuBuffer skyVertexBuffer;
 
-    public SkyRenderer(ShaderSourceLoader shaderSource) {
-        this.shaderSource = shaderSource;
+    public SkyRenderer() {
     }
 
     /** Lazily initializes on first render; the GPU device is only safe after the
@@ -87,7 +84,7 @@ public class SkyRenderer implements AutoCloseable {
             vertices.putFloat(3.0f).putFloat(-1.0f).putFloat(0.0f);
             vertices.putFloat(-1.0f).putFloat(3.0f).putFloat(0.0f);
             vertices.flip();
-            this.skyVertexBuffer = format.uploadImmediateVertexBuffer(vertices);
+            this.skyVertexBuffer = device.createBuffer(() -> "enough:sky quad", GpuBuffer.USAGE_VERTEX, vertices);
         } finally {
             MemoryStack.stackPop();
         }
@@ -111,8 +108,6 @@ public class SkyRenderer implements AutoCloseable {
                 .withColorWrite(true)
                 .withVertexFormat(DefaultVertexFormat.POSITION, VertexFormat.Mode.TRIANGLES)
                 .build();
-        // Precompile for early shader validation; RenderPass.setPipeline takes the original.
-        device.precompilePipeline(pipeline, shaderSource);
         return pipeline;
     }
 
